@@ -29,10 +29,15 @@ export function createGestureStateMachine(): GestureStateMachine {
       dropUntil: 0,
     },
     lastSeenAt: null,
+    latchedCommand: null,
   };
 }
 
-function resolveCooldownPhase(state: GestureStateMachine, now: number): GestureMachinePhase {
+function resolveTrackingPhase(state: GestureStateMachine, now: number): GestureMachinePhase {
+  if (state.latchedCommand === "hard_drop") {
+    return "pose_armed";
+  }
+
   if (
     state.cooldowns.rotateUntil > now ||
     state.cooldowns.lateralUntil > now ||
@@ -55,7 +60,7 @@ export function reduceGestureStateMachine(
         command: "idle",
         state: {
           ...state,
-          phase: resolveCooldownPhase(state, now),
+          phase: resolveTrackingPhase(state, now),
         },
       };
     }
@@ -66,6 +71,7 @@ export function reduceGestureStateMachine(
         phase: "idle",
         cooldowns: state.cooldowns,
         lastSeenAt: null,
+        latchedCommand: null,
       },
     };
   }
@@ -73,16 +79,20 @@ export function reduceGestureStateMachine(
   const nextState: GestureStateMachine = {
     ...state,
     lastSeenAt: now,
-    phase: state.phase === "idle" ? "tracking" : state.phase,
+    phase: state.phase === "idle" ? "tracking" : resolveTrackingPhase(state, now),
   };
 
+  if (nextState.latchedCommand !== null && input.rawCommand !== nextState.latchedCommand) {
+    nextState.latchedCommand = null;
+  }
+
   if (input.rawCommand === "rotate") {
-    if (nextState.phase !== "pinch_armed" && now >= nextState.cooldowns.rotateUntil) {
+    if (now >= nextState.cooldowns.rotateUntil) {
       return {
         command: "rotate",
         state: {
           ...nextState,
-          phase: "pinch_armed",
+          phase: "cooldown",
           cooldowns: {
             ...nextState.cooldowns,
             rotateUntil: now + ROTATE_COOLDOWN_MS,
@@ -95,13 +105,36 @@ export function reduceGestureStateMachine(
       command: "idle",
       state: {
         ...nextState,
-        phase: "pinch_armed",
+        phase: resolveTrackingPhase(nextState, now),
       },
     };
   }
 
-  if (nextState.phase === "pinch_armed") {
-    nextState.phase = resolveCooldownPhase(nextState, now);
+  if (input.rawCommand === "hard_drop") {
+    const hasReleasedPose = nextState.latchedCommand !== "hard_drop";
+    nextState.latchedCommand = "hard_drop";
+
+    if (hasReleasedPose && now >= nextState.cooldowns.dropUntil) {
+      return {
+        command: "hard_drop",
+        state: {
+          ...nextState,
+          phase: "pose_armed",
+          cooldowns: {
+            ...nextState.cooldowns,
+            dropUntil: now + DROP_COOLDOWN_MS,
+          },
+        },
+      };
+    }
+
+    return {
+      command: "idle",
+      state: {
+        ...nextState,
+        phase: "pose_armed",
+      },
+    };
   }
 
   if (input.rawCommand === "move_left" || input.rawCommand === "move_right") {
@@ -120,27 +153,11 @@ export function reduceGestureStateMachine(
     }
   }
 
-  if (input.rawCommand === "soft_drop_burst") {
-    if (now >= nextState.cooldowns.dropUntil) {
-      return {
-        command: "soft_drop_burst",
-        state: {
-          ...nextState,
-          phase: "cooldown",
-          cooldowns: {
-            ...nextState.cooldowns,
-            dropUntil: now + DROP_COOLDOWN_MS,
-          },
-        },
-      };
-    }
-  }
-
   return {
     command: "idle",
     state: {
       ...nextState,
-      phase: resolveCooldownPhase(nextState, now),
+      phase: resolveTrackingPhase(nextState, now),
     },
   };
 }

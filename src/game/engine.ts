@@ -9,7 +9,7 @@ import {
 import { clearCompletedLines, createEmptyBoard, mergePieceIntoBoard } from "@/game/board";
 import { hasCollision } from "@/game/collision";
 import { PIECE_MATRICES } from "@/game/pieces";
-import { ensureQueue } from "@/game/randomizer";
+import { ensureQueue, type RandomSource } from "@/game/randomizer";
 import { rotateMatrixClockwise } from "@/game/rotation";
 import type { ActivePiece, GameCommand, GameState, PieceType } from "@/game/types";
 
@@ -125,8 +125,8 @@ function hardDrop(state: GameState): GameState {
   }
 }
 
-export function createGameState(): GameState {
-  const initialQueue = ensureQueue([]);
+export function createGameState(random: RandomSource = Math.random): GameState {
+  const initialQueue = ensureQueue([], undefined, random);
 
   return spawnNextPiece({
     board: createEmptyBoard(),

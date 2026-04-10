@@ -22,10 +22,10 @@ function drawBoardCells(
 ): void {
   board.forEach((row, rowIndex) => {
     row.forEach((cell, columnIndex) => {
-      context.fillStyle = "#0f172a";
+      context.fillStyle = "rgba(2, 6, 23, 0.2)";
       context.fillRect(columnIndex * CELL_SIZE, rowIndex * CELL_SIZE, CELL_SIZE, CELL_SIZE);
 
-      context.strokeStyle = "rgba(148, 163, 184, 0.08)";
+      context.strokeStyle = "rgba(148, 163, 184, 0.16)";
       context.strokeRect(columnIndex * CELL_SIZE, rowIndex * CELL_SIZE, CELL_SIZE, CELL_SIZE);
 
       if (cell) {
@@ -44,8 +44,6 @@ export function renderGame(
   state: GameState,
 ): void {
   context.clearRect(0, 0, BOARD_WIDTH * CELL_SIZE, BOARD_HEIGHT * CELL_SIZE);
-  context.fillStyle = "#020617";
-  context.fillRect(0, 0, BOARD_WIDTH * CELL_SIZE, BOARD_HEIGHT * CELL_SIZE);
 
   const activeCells = state.activePiece.matrix.flatMap((row, rowIndex) =>
     row.flatMap((cell, columnIndex) =>

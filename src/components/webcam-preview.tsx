@@ -7,9 +7,10 @@ import type { HandPoint } from "@/gesture/types";
 interface WebcamPreviewProps {
   videoRef: React.RefObject<HTMLVideoElement | null>;
   landmarks: HandPoint[] | null;
+  className?: string;
 }
 
-export function WebcamPreview({ videoRef, landmarks }: WebcamPreviewProps) {
+export function WebcamPreview({ videoRef, landmarks, className }: WebcamPreviewProps) {
   const overlayRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -41,7 +42,7 @@ export function WebcamPreview({ videoRef, landmarks }: WebcamPreviewProps) {
   }, [landmarks]);
 
   return (
-    <div className="webcamCard">
+    <div className={className ?? "webcamCard"}>
       <div className="webcamViewport">
         <video ref={videoRef} className="webcamVideo" autoPlay muted playsInline />
         <canvas ref={overlayRef} width={320} height={240} className="webcamOverlay" />

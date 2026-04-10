@@ -15,6 +15,7 @@ const INITIAL_DEBUG_STATE: GestureDebugState = {
   handDetected: false,
   pinchDistance: null,
   palmCenter: null,
+  palmSpanX: null,
   velocityX: 0,
   velocityY: 0,
   rawGesture: "idle",

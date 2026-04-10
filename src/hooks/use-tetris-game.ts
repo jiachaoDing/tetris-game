@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { applyGameCommand, createGameState, getGravityInterval, stepGame } from "@/game/engine";
+import { createSeededRandom } from "@/game/randomizer";
 import type { GameCommand, GameState } from "@/game/types";
 import { useAnimationFrame } from "@/hooks/use-animation-frame";
 
@@ -9,8 +10,10 @@ export interface UseTetrisGameResult {
   dispatchCommand: (command: GameCommand) => void;
 }
 
-export function useTetrisGame(): UseTetrisGameResult {
-  const [gameState, setGameState] = useState<GameState>(() => createGameState());
+export function useTetrisGame(initialSeed: number): UseTetrisGameResult {
+  const [gameState, setGameState] = useState<GameState>(() =>
+    createGameState(createSeededRandom(initialSeed)),
+  );
   const stateRef = useRef(gameState);
   const lastTimestampRef = useRef<number | null>(null);
   const accumulatedRef = useRef(0);

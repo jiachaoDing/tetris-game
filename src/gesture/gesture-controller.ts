@@ -65,6 +65,7 @@ export class GestureController {
       handDetected: metrics.handDetected,
       pinchDistance: metrics.pinchDistance,
       palmCenter: metrics.palmCenter,
+      palmSpanX: metrics.palmSpanX,
       velocityX: metrics.velocityX,
       velocityY: metrics.velocityY,
       rawGesture: rawCommand,

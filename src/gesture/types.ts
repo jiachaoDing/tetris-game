@@ -13,20 +13,32 @@ export interface HandFrame {
 export interface HandSample {
   timestamp: number;
   palmCenter: { x: number; y: number };
+  palmSpanX: number;
   pinchDistance: number;
+  trackingPoint: { x: number; y: number };
+}
+
+export interface FingerReachMetrics {
+  index: number;
+  middle: number;
+  ring: number;
+  pinky: number;
 }
 
 export interface HandMetrics {
   handDetected: boolean;
   pinchDistance: number | null;
   palmCenter: { x: number; y: number } | null;
+  palmSpanX: number | null;
+  trackingPoint: { x: number; y: number } | null;
   deltaX: number;
   deltaY: number;
   velocityX: number;
   velocityY: number;
+  fingerReach: FingerReachMetrics;
 }
 
-export type GestureCommand = "move_left" | "move_right" | "rotate" | "soft_drop_burst" | "idle";
+export type GestureCommand = "move_left" | "move_right" | "rotate" | "hard_drop" | "idle";
 
 export interface GestureCooldownState {
   rotateUntil: number;
@@ -34,12 +46,13 @@ export interface GestureCooldownState {
   dropUntil: number;
 }
 
-export type GestureMachinePhase = "idle" | "tracking" | "pinch_armed" | "cooldown";
+export type GestureMachinePhase = "idle" | "tracking" | "pose_armed" | "cooldown";
 
 export interface GestureStateMachine {
   phase: GestureMachinePhase;
   cooldowns: GestureCooldownState;
   lastSeenAt: number | null;
+  latchedCommand: GestureCommand | null;
 }
 
 export interface GestureDebugState {
@@ -49,6 +62,7 @@ export interface GestureDebugState {
   handDetected: boolean;
   pinchDistance: number | null;
   palmCenter: { x: number; y: number } | null;
+  palmSpanX: number | null;
   velocityX: number;
   velocityY: number;
   rawGesture: GestureCommand;

@@ -6,7 +6,7 @@ import {
 } from "@/gesture/gesture-state-machine";
 
 describe("gesture state machine", () => {
-  it("emits rotate once until pinch is released", () => {
+  it("emits rotate repeatedly while the OK pose is held", () => {
     const first = reduceGestureStateMachine(
       createGestureStateMachine(),
       { hasHand: true, rawCommand: "rotate" },
@@ -19,7 +19,7 @@ describe("gesture state machine", () => {
     );
     const third = reduceGestureStateMachine(
       second.state,
-      { hasHand: true, rawCommand: "idle" },
+      { hasHand: true, rawCommand: "rotate" },
       1600,
     );
     const fourth = reduceGestureStateMachine(
@@ -30,7 +30,35 @@ describe("gesture state machine", () => {
 
     expect(first.command).toBe("rotate");
     expect(second.command).toBe("idle");
-    expect(fourth.command).toBe("rotate");
+    expect(third.command).toBe("rotate");
+    expect(fourth.command).toBe("idle");
+  });
+
+  it("emits hard_drop once until the fist is released", () => {
+    const first = reduceGestureStateMachine(
+      createGestureStateMachine(),
+      { hasHand: true, rawCommand: "hard_drop" },
+      1000,
+    );
+    const second = reduceGestureStateMachine(
+      first.state,
+      { hasHand: true, rawCommand: "hard_drop" },
+      1100,
+    );
+    const third = reduceGestureStateMachine(
+      second.state,
+      { hasHand: true, rawCommand: "idle" },
+      1400,
+    );
+    const fourth = reduceGestureStateMachine(
+      third.state,
+      { hasHand: true, rawCommand: "hard_drop" },
+      1500,
+    );
+
+    expect(first.command).toBe("hard_drop");
+    expect(second.command).toBe("idle");
+    expect(fourth.command).toBe("hard_drop");
   });
 
   it("throttles lateral moves during cooldown", () => {

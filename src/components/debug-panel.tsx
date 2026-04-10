@@ -15,71 +15,80 @@ function formatNumber(value: number | null, digits = 3): string {
 }
 
 export function DebugPanel({ debugState }: DebugPanelProps) {
+  const getStatusClass = (isReady: boolean, isError = false) => {
+    if (isError) return "debug-error";
+    return isReady ? "debug-ready" : "debug-waiting";
+  };
+
   return (
-    <section className="debugPanel">
-      <h2>Gesture Debug</h2>
-      <dl>
-        <div>
-          <dt>camera</dt>
-          <dd>{debugState.cameraReady ? "ready" : "waiting"}</dd>
+    <section className="debugPanel glass-panel">
+      <h2>System Diagnostics</h2>
+      <div className="debugList">
+        <div className="debugItem">
+          <dt>Camera</dt>
+          <dd className={getStatusClass(debugState.cameraReady)}>
+            {debugState.cameraReady ? "ONLINE" : "WAITING"}
+          </dd>
         </div>
-        <div>
-          <dt>landmarker</dt>
-          <dd>{debugState.landmarkerReady ? "ready" : "loading"}</dd>
+        <div className="debugItem">
+          <dt>Landmarker</dt>
+          <dd className={getStatusClass(debugState.landmarkerReady)}>
+            {debugState.landmarkerReady ? "ACTIVE" : "LOADING"}
+          </dd>
         </div>
-        <div>
-          <dt>error</dt>
-          <dd>{debugState.cameraError ?? "--"}</dd>
+        <div className="debugItem">
+          <dt>Error</dt>
+          <dd className={getStatusClass(false, !!debugState.cameraError)}>
+            {debugState.cameraError ?? "NONE"}
+          </dd>
         </div>
-        <div>
-          <dt>hand</dt>
-          <dd>{debugState.handDetected ? "detected" : "none"}</dd>
+        <div className="debugItem">
+          <dt>Hand Tracker</dt>
+          <dd className={getStatusClass(debugState.handDetected)}>
+            {debugState.handDetected ? "DETECTED" : "SEARCHING"}
+          </dd>
         </div>
-        <div>
-          <dt>raw</dt>
+        <div className="debugItem">
+          <dt>Raw Input</dt>
           <dd>{debugState.rawGesture}</dd>
         </div>
-        <div>
-          <dt>emitted</dt>
+        <div className="debugItem">
+          <dt>Classified</dt>
           <dd>{debugState.classifiedGesture}</dd>
         </div>
-        <div>
-          <dt>state</dt>
+        <div className="debugItem">
+          <dt>FSM State</dt>
           <dd>{debugState.machineState}</dd>
         </div>
-        <div>
-          <dt>pinch</dt>
+        <div className="debugItem">
+          <dt>Pinch Dist</dt>
           <dd>{formatNumber(debugState.pinchDistance)}</dd>
         </div>
-        <div>
-          <dt>palm</dt>
+        <div className="debugItem">
+          <dt>Palm Pos</dt>
           <dd>
             {debugState.palmCenter
               ? `${formatNumber(debugState.palmCenter.x, 2)}, ${formatNumber(debugState.palmCenter.y, 2)}`
               : "--"}
           </dd>
         </div>
-        <div>
-          <dt>vx</dt>
-          <dd>{formatNumber(debugState.velocityX, 2)}</dd>
+        <div className="debugItem">
+          <dt>Palm Span X</dt>
+          <dd>{formatNumber(debugState.palmSpanX, 2)}</dd>
         </div>
-        <div>
-          <dt>vy</dt>
-          <dd>{formatNumber(debugState.velocityY, 2)}</dd>
+        <div className="debugItem">
+          <dt>Velocity</dt>
+          <dd>{formatNumber(debugState.velocityX, 2)} / {formatNumber(debugState.velocityY, 2)}</dd>
         </div>
-        <div>
-          <dt>rotate cd</dt>
-          <dd>{Math.round(debugState.cooldowns.rotateMs)}ms</dd>
+        <div className="debugItem">
+          <dt>Cooldowns</dt>
+          <dd>
+            R:{Math.round(debugState.cooldowns.rotateMs)} 
+            {" "}M:{Math.round(debugState.cooldowns.lateralMs)} 
+            {" "}D:{Math.round(debugState.cooldowns.dropMs)}
+          </dd>
         </div>
-        <div>
-          <dt>move cd</dt>
-          <dd>{Math.round(debugState.cooldowns.lateralMs)}ms</dd>
-        </div>
-        <div>
-          <dt>drop cd</dt>
-          <dd>{Math.round(debugState.cooldowns.dropMs)}ms</dd>
-        </div>
-      </dl>
+      </div>
     </section>
   );
 }

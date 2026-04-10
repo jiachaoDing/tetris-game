@@ -20,6 +20,42 @@ interface LandmarkLike {
   z: number;
 }
 
+const SUPPRESSED_TFLITE_MESSAGES = [
+  "INFO: Created TensorFlow Lite XNNPACK delegate for CPU.",
+];
+
+function shouldSuppressTfliteMessage(value: unknown): boolean {
+  return typeof value === "string" && SUPPRESSED_TFLITE_MESSAGES.some((message) => value.includes(message));
+}
+
+function withSuppressedTfliteLogs<T>(callback: () => T): T {
+  const originalConsoleError = console.error;
+  const originalConsoleWarn = console.warn;
+
+  console.error = (...args: unknown[]) => {
+    if (args.some(shouldSuppressTfliteMessage)) {
+      return;
+    }
+
+    originalConsoleError(...args);
+  };
+
+  console.warn = (...args: unknown[]) => {
+    if (args.some(shouldSuppressTfliteMessage)) {
+      return;
+    }
+
+    originalConsoleWarn(...args);
+  };
+
+  try {
+    return callback();
+  } finally {
+    console.error = originalConsoleError;
+    console.warn = originalConsoleWarn;
+  }
+}
+
 export function createHandLandmarkerService(): HandLandmarkerService {
   let handLandmarker:
     | {
@@ -30,6 +66,7 @@ export function createHandLandmarkerService(): HandLandmarkerService {
         close(): void;
       }
     | null = null;
+  let firstDetectionPending = true;
 
   return {
     async init() {
@@ -40,16 +77,18 @@ export function createHandLandmarkerService(): HandLandmarkerService {
       const { FilesetResolver, HandLandmarker } = await import("@mediapipe/tasks-vision");
       const vision = await FilesetResolver.forVisionTasks(HAND_LANDMARKER_WASM_BASE_URL);
 
-      handLandmarker = await HandLandmarker.createFromOptions(vision, {
-        baseOptions: {
-          modelAssetPath: HAND_LANDMARKER_MODEL_ASSET_PATH,
-        },
-        runningMode: "VIDEO",
-        numHands: MAX_HANDS,
-        minHandDetectionConfidence: MIN_HAND_DETECTION_CONFIDENCE,
-        minHandPresenceConfidence: MIN_HAND_PRESENCE_CONFIDENCE,
-        minTrackingConfidence: MIN_TRACKING_CONFIDENCE,
-      });
+      handLandmarker = await withSuppressedTfliteLogs(() =>
+        HandLandmarker.createFromOptions(vision, {
+          baseOptions: {
+            modelAssetPath: HAND_LANDMARKER_MODEL_ASSET_PATH,
+          },
+          runningMode: "VIDEO",
+          numHands: MAX_HANDS,
+          minHandDetectionConfidence: MIN_HAND_DETECTION_CONFIDENCE,
+          minHandPresenceConfidence: MIN_HAND_PRESENCE_CONFIDENCE,
+          minTrackingConfidence: MIN_TRACKING_CONFIDENCE,
+        }),
+      );
     },
 
     detect(video, timestamp) {
@@ -61,7 +100,12 @@ export function createHandLandmarkerService(): HandLandmarkerService {
         };
       }
 
-      const result = handLandmarker.detectForVideo(video, timestamp);
+      const activeLandmarker = handLandmarker;
+      const result = firstDetectionPending
+        ? withSuppressedTfliteLogs(() => activeLandmarker.detectForVideo(video, timestamp))
+        : activeLandmarker.detectForVideo(video, timestamp);
+
+      firstDetectionPending = false;
       const landmarks = result.landmarks[0]?.map<HandPoint>((landmark) => ({
         x: landmark.x,
         y: landmark.y,
@@ -78,6 +122,7 @@ export function createHandLandmarkerService(): HandLandmarkerService {
     dispose() {
       handLandmarker?.close();
       handLandmarker = null;
+      firstDetectionPending = true;
     },
   };
 }
